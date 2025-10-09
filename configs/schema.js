@@ -1,4 +1,4 @@
-import { boolean, integer, json, pgTable, serial, text, varchar } from "drizzle-orm/pg-core";
+import { boolean, integer, json, pgTable, serial, text, varchar , timestamp } from "drizzle-orm/pg-core";
 
 export const USER_TABLE = pgTable("users", {
   id: serial().primaryKey(),
@@ -34,8 +34,12 @@ export const STUDY_TYPE_CONTENT_TABLE=pgTable('studyTypeContent',{
   status:varchar().default('Generating')
 })
 
-export const PAYMENT_RECCORD_TABLE = pgTable('paymentRecord',{
-  id:serial().primaryKey(),
-  customerId:varchar(),
-  sessionId:varchar(),
-})
+export const QUIZ_RESULT_TABLE = pgTable("quiz_results", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  studyMaterialId: integer("study_material_id").notNull(),
+  score: integer("score").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  feedback: text("feedback"), // New column to store AI feedback
+  createdAt: timestamp("created_at").defaultNow(),
+});

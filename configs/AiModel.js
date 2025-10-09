@@ -4,7 +4,12 @@
 // npm install -D @types/node
 
 import { GoogleGenAI } from '@google/genai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AsyncCallbackSet } from 'next/dist/server/lib/async-callback-set';
+
+const genAI = new GoogleGenerativeAI(
+  process.env.NEXT_PUBLIC_GEMINI_API_KEY
+);
 
 /**
  * Generates course material using the Google Gemini AI model.
@@ -307,5 +312,99 @@ export async function generateQnAAiModel(prompt) {
 }
 
 
+/**
+ * Converts a File object into a GoogleGenerativeAI.Part object for multimodal prompting.
+ * @param {File} file - The file to convert.
+ * @returns {Promise<object>} A promise that resolves to the Part object.
+ */
+async function fileToGenerativePart(file) {
+  const base64EncodedData = Buffer.from(await file.arrayBuffer()).toString("base64");
+  return {
+    inlineData: {
+      data: base64EncodedData,
+      mimeType: file.type,
+    },
+  };
+}
 
-export default courseOutlineAIModel;
+/**
+ * Generates detailed lecture notes from an uploaded PDF file using Gemini 1.5 Pro.
+ * @param {File} pdfFile - The PDF file object from the request.
+ * @returns {Promise<string>} A promise that resolves to the generated notes in Markdown format.
+ */
+export async function generatePdfNotesAiModel(pdfFile) {
+  // Use the secure, server-side environment variable.
+  const genAI = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GEMINI_API_KEY);
+  
+  // Use a model that supports multimodal input (image/pdf + text).
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const prompt = `
+You are an expert academic assistant specializing in content summarization and pedagogical structuring. Your task is to thoroughly analyze the provided PDF document and convert its content into a comprehensive, well-organized set of lecture notes.
+
+Instructions for generating the lecture notes:
+
+1. **Comprehensiveness**:
+   - Include all **key concepts**, **definitions**, **formulas**, **theorems**, **examples**, and **illustrations** found in the document.
+   - Preserve technical accuracy and ensure important contextual information is not omitted.
+
+2. **Structure & Formatting (Markdown)**:
+   - Organize content using proper Markdown formatting.
+   - Use:
+     - \`#\` for main topic headings
+     - \`##\` for subtopics or sections
+     - \`###\` for finer subdivisions
+   - Use **bullet points** to list related ideas, steps in processes, components of a system, etc.
+   - Use **bold** and *italic* text strategically for emphasis, definitions, and key terms.
+
+3. **Clarity and Readability**:
+   - Rephrase verbose or complex sections into clear, concise, and easy-to-understand language without losing depth.
+   - Break down lengthy explanations into bullet points or numbered lists where applicable.
+
+4. **Examples and Visual Elements**:
+   - Clearly identify and format any **examples**, **case studies**, or **sample problems**.
+   - If the document contains diagrams, graphs, or figures, describe them in words (if visual extraction is not possible).
+
+5. **Code or Equations** (if present):
+   - Format any code blocks using triple backticks (\\\`\\\`\\\`) and include syntax highlighting (e.g., \\\`\\\`\\\`python).
+   - Present mathematical expressions using LaTeX syntax inside \`$\`...\`$\` or \`$$\`...\`$$\` for display equations.
+
+6. **Conclusion**:
+   - End the lecture notes with a well-written **summary** that encapsulates the main takeaways from the document.
+   - Include any practical applications or suggested further readings if mentioned in the PDF.
+
+7. **Consistency and Flow**:
+   - Maintain a logical flow throughout the notes so that they can be read and understood sequentially.
+   - Avoid skipping between unrelated topics; ensure transitions are smooth.
+
+Your final output should be a standalone, Markdown-formatted set of lecture notes that can serve as a high-quality study or teaching resource.
+`;
+  try {
+    const filePart = await fileToGenerativePart(pdfFile);
+    const result = await model.generateContent([prompt, filePart]);
+    const response = await result.response;
+    const text = response.text();
+    return text;
+  } catch (error) {
+    console.error("Error generating PDF notes:", error);
+    throw new Error(`AI generation failed: ${error.message}`);
+  }
+}
+
+/**
+ * Generates AI-based feedback based on a prompt.
+ * @param {string} prompt - The prompt to send to the AI model.
+ * @returns {Promise<string>} A promise that resolves to the generated feedback text.
+ */
+export async function generateFeedbackAiModel(prompt) {
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    return response.text();
+  } catch (error) {
+    console.error("Error generating AI feedback:", error);
+    throw new Error(`AI feedback generation failed: ${error.message}`);
+  }
+}
+
+export default courseOutlineAIModel; // Keep your default export if you have one

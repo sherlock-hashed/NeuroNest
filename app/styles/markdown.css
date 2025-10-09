@@ -1,0 +1,21 @@
+/* styles/markdown.css */
+
+.prose table {
+  /* This ensures the table takes up the full width of its container */
+  width: 100%; 
+  border-collapse: collapse;
+}
+
+.prose th,
+.prose td {
+  /* Adds a thin, light gray border to all table cells */
+  border: 1px solid #e5e7eb; /* Corresponds to Tailwind's gray-200 */
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.prose th {
+  /* Styles for the table header */
+  background-color: #f9fafb; /* Corresponds to Tailwind's gray-50 */
+  font-weight: 600;
+}
